@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board-table">Skip to the board</a>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="sweep" aria-hidden="true"><i></i></span>
+      <div>
+        <p class="eyebrow">Pre-token protocol radar</p>
+        <h1>Token Launch Radar</h1>
+      </div>
+    </div>
+    <dl class="meta">
+      <div><dt>Snapshot</dt><dd id="meta-asof">—</dd></div>
+      <div><dt>Source</dt><dd>DefiLlama protocol index</dd></div>
+      <div><dt>Model</dt><dd id="meta-model">radar-2</dd></div>
+    </dl>
+  </header>
+
+  <section class="kpis" aria-label="Coverage">
+    <article class="kpi">
+      <p class="kpi-label">Watchlist covered</p>
+      <p class="kpi-num" id="kpi-watch">—</p>
+      <p class="kpi-sub">protocols at or above the floor with no token on record</p>
+    </article>
+    <article class="kpi">
+      <p class="kpi-label">Board rows</p>
+      <p class="kpi-num" id="kpi-board">—</p>
+      <p class="kpi-sub">pre-token protocols ranked by implied value</p>
+    </article>
+    <article class="kpi">
+      <p class="kpi-label">Live-token reference</p>
+      <p class="kpi-num" id="kpi-live">—</p>
+      <p class="kpi-sub">protocols whose token already trades, set aside</p>
+    </article>
+  </section>
+
+  <p class="lede">The snapshot <strong>records no token</strong> for every protocol on this board — that is what the
+  record says, not proof that none exists. Implied value is a model estimate built from TVL, seven-day
+  growth, age and chain breadth. It is not a price, and it does not predict whether or when a token is issued.</p>
+
+  <section class="spot" aria-labelledby="spot-h">
+    <div class="sec-head">
+      <h2 id="spot-h">Top 10 spotlight</h2>
+      <p>Strongest implied value first. Select a card for the protocol&rsquo;s model and farm plan.</p>
+    </div>
+    <ol class="spot-list" id="spotlight"></ol>
+  </section>
+
+  <section class="controls" aria-label="Board filters">
+    <div class="field">
+      <label for="q">Search</label>
+      <input type="search" id="q" placeholder="Name, slug, category or chain" aria-label="Search by name, slug, category or chain">
+    </div>
+    <div class="field">
+      <label for="cat">Category</label>
+      <select id="cat" aria-label="Filter by category"></select>
+    </div>
+    <div class="field">
+      <label for="chain">Chain</label>
+      <select id="chain" aria-label="Filter by chain"></select>
+    </div>
+    <div class="field">
+      <label for="tvl">TVL range</label>
+      <select id="tvl" aria-label="Filter by TVL range">
+        <option value="all">All TVL</option>
+        <option value="gte1b">At least $1B</option>
+        <option value="mid">$100M – $1B</option>
+        <option value="lt100m">Under $100M</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="wl"> Watchlist only</label>
+    <div class="tabs" role="group" aria-label="Token status">
+      <button type="button" id="tab-pre" aria-pressed="true">Pre-token</button>
+      <button type="button" id="tab-live" aria-pressed="false">Live token</button>
+    </div>
+    <p class="count" id="count" role="status">—</p>
+  </section>
+
+  <section class="panel" aria-label="Protocol board">
+    <div class="table-wrap">
+      <table id="board-table">
+        <caption>Pre-token protocols, strongest implied value first. Select a row for its model and farm plan.</caption>
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="descending"><button type="button" data-sort="rank">Rank</button></th>
+            <th scope="col"><button type="button" data-sort="name">Protocol</button></th>
+            <th scope="col"><button type="button" data-sort="category">Category</button></th>
+            <th scope="col"><button type="button" data-sort="chains">Chains</button></th>
+            <th scope="col"><button type="button" data-sort="tvl">TVL</button></th>
+            <th scope="col"><button type="button" data-sort="change">7d</button></th>
+            <th scope="col"><button type="button" data-sort="age">Age</button></th>
+            <th scope="col"><button type="button" data-sort="implied">Implied value</button></th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="live-wrap" id="live-wrap" hidden>
+      <p class="live-note">These protocols already have a token. Their market cap is a market fact, not a model
+      estimate, and they are kept separate from the pre-token ranking.</p>
+      <table id="live-table">
+        <caption>Live-token protocols by market cap.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Protocol</th>
+            <th scope="col">Category</th>
+            <th scope="col">TVL</th>
+            <th scope="col">Market cap</th>
+            <th scope="col">7d</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>
+      <h2>No protocol matches that filter</h2>
+      <p>Clear the search or pick another category to see the board again.</p>
+      <button type="button" class="button primary" id="clear-filters">Clear filters</button>
+    </div>
+  </section>
+
+  <section class="method" aria-labelledby="method-h">
+    <h2 id="method-h">How implied value is computed</h2>
+    <p class="method-intro">One function scores every protocol from the snapshot&rsquo;s own figures. No protocol
+    name is special-cased and no row is hand-picked.</p>
+    <p class="formula">implied = round( TVL &times; 0.25 &times; (1 + clamp(7d, &minus;60, 120) / 100 &times; 0.5)
+    &times; (0.6 + min(age, 1095) / 1095 &times; 0.4) &times; (1 + 0.05 &times; min(chains &minus; 1, 4)) )</p>
+    <div class="mults">
+      <article><h3>Base — TVL &times; 0.25</h3>
+        <p>A quarter of locked value is the starting point. A protocol with no TVL scores nothing.</p></article>
+      <article><h3>Growth — up to &times;1.60</h3>
+        <p>Seven-day TVL change, clamped to &minus;60%…+120% and weighted by half, rewards recent growth
+        without letting one hot week dominate.</p></article>
+      <article><h3>Maturity — &times;0.60…1.00</h3>
+        <p>Age since first listing, capped at 1,095 days. Longer with no token on record, closer to full
+        weight. An unknown age counts as 365 days.</p></article>
+      <article><h3>Breadth — &times;1.00…1.20</h3>
+        <p>One chain scores 1.00; each extra chain adds 0.05, up to 1.20 at five or more chains.
+        Multi-chain reach is worth something, but not much.</p></article>
+    </div>
+    <div class="method-notes">
+      <p><strong>The watchlist is a floor, not a ceiling.</strong> It holds the 40 protocols at or above the
+      <span id="method-floor">$50M</span> floor with no token on record. The board adds the strongest pre-token
+      protocols below that floor, by TVL — the early rows this radar exists to find.</p>
+      <p><strong>Source.</strong> DefiLlama protocol index, snapshot frozen <span id="method-asof">2026-11-14</span>.
+      Figures are the snapshot&rsquo;s own; nothing is fetched live and nothing here updates after that date.</p>
+      <p><strong>Limits.</strong> The snapshot records no token; it does not prove a protocol has none. Implied
+      value is an estimate, not a price, and the radar does not predict whether or when any token is issued,
+      or with what probability. Farm plans are generic steps derived from category, chains, TVL and age —
+      they are not advice and never ask you to pay to claim anything.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Token Launch Radar · model radar-2 · snapshot frozen 2026-11-14 · renders fully offline from the
+    snapshot data shipped beside this page.</p>
+  </footer>
+</div>
+
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+  <div class="drawer-head">
+    <div>
+      <p class="drawer-kicker" id="drawer-kicker"></p>
+      <h2 id="drawer-title"></h2>
+      <p class="drawer-sub" id="drawer-sub"></p>
+    </div>
+    <button type="button" class="close" id="drawer-close" aria-label="Close protocol details">Close</button>
+  </div>
+  <div id="drawer-body"></div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
